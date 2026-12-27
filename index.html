@@ -37,6 +37,36 @@
             transform: scale(0.98);
         }
 
+        /* Live API status bar styling */
+        .live-status {
+            background-color: #ffffff;
+            border-left: 4px solid #05451b;
+            padding: 8px 16px;
+            border-radius: 6px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+            margin: 8px 0 10px 0;
+            font-size: 1.05em;
+            font-weight: 600;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .live-available {
+            color: #117a65;
+        }
+
+        .live-operating {
+            color: #d68910;
+        }
+
+        .live-error {
+            color: #c0392b;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
         /* Last updated timestamp line styling */
         .update-status {
             font-size: 0.95em;
@@ -114,6 +144,10 @@
         E-Charge WP 🔋
     </h1>
 
+    <div class="live-status" id="live-status">
+        Live: Fetching...
+    </div>
+
     <div class="update-status" id="update-timestamp">Last updated: Fetching...</div>
 
     <div class="table-container">
@@ -121,10 +155,10 @@
             <thead>
                 <tr>
                     <th>Time</th>
-                    <th>🔌</th>
-                    <th>🈳</th>
+                    <th>⏱️</th>
+                    <th>🟢</th>
                     <th>⚡</th>
-                    <th>🛑</th>
+                    <th>🔴</th>
                 </tr>
             </thead>
             <tbody id="table-body">
@@ -137,6 +171,49 @@
 
     <script>
         const csvUrl = 'echarge_whampoa_log.csv'; 
+        const apiUrl = 'https://apigateway.hkev.com.hk/v2/stations';
+        const targetSiteId = 'KCD-00031';
+
+        async function fetchLiveStatus() {
+            const liveStatusEl = document.getElementById('live-status');
+            liveStatusEl.textContent = 'Live: Fetching...';
+
+            try {
+                const response = await fetch(`${apiUrl}?t=${new Date().getTime()}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const stations = await response.json();
+                const targetStation = stations.find(s => s.siteId === targetSiteId);
+
+                if (!targetStation || !targetStation.chargePoints) {
+                    liveStatusEl.innerHTML = `<span class="live-error">Live: 找不到 ${targetSiteId} 資料</span>`;
+                    return;
+                }
+
+                const cp = targetStation.chargePoints;
+                const available = cp.available ?? 0;
+                const operating = cp.operating ?? 0;
+                const total = cp.total ?? 0;
+
+                // 過濾 API 偶發的 0,0,0,0 異常數據
+                if (total === 0) {
+                    liveStatusEl.innerHTML = `<span class="live-error">Live: API 暫時傳回無效數據 (0/0)</span>`;
+                    return;
+                }
+
+                liveStatusEl.innerHTML = `
+                    <span>Live:</span>
+                    <span class="live-available">Available: ${available}</span>
+                    <span>/</span>
+                    <span class="live-operating">Operating: ${operating}</span>
+                `;
+            } catch (error) {
+                console.error('Error fetching live API:', error);
+                liveStatusEl.innerHTML = `<span class="live-error">Live: 無法讀取實時資料 (可能是瀏覽器 CORS 限制)</span>`;
+            }
+        }
 
         function calculateSimpleElapsed(fullDateStr) {
             try {
@@ -200,17 +277,15 @@
                     updateStatus.textContent = `Last updated: ${newestRawRow[0].trim()}`;
                 }
 
-                // Pull up to 18 rows so we can compare differences for a clean 16-row window view
-                const sampleCount = Math.min(dataRows.length, 18);
-                const targetedSlice = dataRows.slice(-sampleCount);
-
                 tableBody.innerHTML = '';
 
-                // Iterate backwards to list the newest events at the very top
-                for (let i = targetedSlice.length - 1; i >= 0; i--) {
-                    if (targetedSlice.length - i > 16) break;
+                // Option A: Evaluate differences across the master array for the latest 16 rows
+                const totalAvailableRows = dataRows.length;
+                const startIndex = Math.max(0, totalAvailableRows - 16);
 
-                    const currentColumns = targetedSlice[i].split(',');
+                // Iterate backwards to list the newest events at the very top
+                for (let i = totalAvailableRows - 1; i >= startIndex; i--) {
+                    const currentColumns = dataRows[i].split(',');
                     if (currentColumns.length < 4) continue; 
 
                     const fullDateStr = currentColumns[0].trim();
@@ -226,7 +301,7 @@
 
                     // Look down to the line logged prior to check for metric changes
                     if (i > 0) {
-                        const previousColumns = targetedSlice[i - 1].split(',');
+                        const previousColumns = dataRows[i - 1].split(',');
                         if (previousColumns.length >= 4) {
                             const currentInUse = parseInt(currentColumns[2].trim(), 10) || 0;
                             const previousInUse = parseInt(previousColumns[2].trim(), 10) || 0;
@@ -266,15 +341,20 @@
             }
         }
 
+        function refreshAll() {
+            fetchLiveStatus();
+            fetchCSVData();
+        }
+
         // Setup manual refresh trigger event actions on title click
         document.getElementById('refresh-btn').addEventListener('click', () => {
             const tableBody = document.getElementById('table-body');
             tableBody.innerHTML = '<tr><td colspan="5" class="loading">Refreshing latest data...</td></tr>';
-            fetchCSVData();
+            refreshAll();
         });
 
-        fetchCSVData();
-        setInterval(fetchCSVData, 30000);
+        refreshAll();
+        setInterval(refreshAll, 30000);
     </script>
 </body>
 </html>
