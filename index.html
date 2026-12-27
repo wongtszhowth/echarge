@@ -46,7 +46,7 @@
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
             margin: 8px 0 10px 0;
             font-size: 2em;
-            font-weight: 700;
+            font-weight: 900;
             color: #2c3e50;
             display: flex;
             align-items: center;
@@ -63,7 +63,7 @@
 
         .live-error {
             color: #c0392b;
-            font-size: 0.5em;
+            font-size: 2em;
             font-weight: 500;
         }
 
@@ -200,7 +200,7 @@
 
                 // 過濾 API 偶發的 0,0,0,0 異常數據
                 if (total === 0) {
-                    liveStatusEl.innerHTML = `<span class="live-error">⚠️ API 無效數據 (0/0)</span>`;
+                    liveStatusEl.innerHTML = `<span class="live-error">⚠️ API Error (0/0)</span>`;
                     return;
                 }
 
