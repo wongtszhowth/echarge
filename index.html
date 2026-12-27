@@ -45,25 +45,25 @@
             border-radius: 6px;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
             margin: 8px 0 10px 0;
-            font-size: 1.05em;
-            font-weight: 600;
+            font-size: 2em;
+            font-weight: 700;
             color: #2c3e50;
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 8px;
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
         }
 
-        .live-available {
-            color: #117a65;
-        }
-
-        .live-operating {
-            color: #d68910;
+        /* 當 available > 0 時變綠色 */
+        .live-status.has-available {
+            background-color: #e8f8f5;
+            border-left-color: #117a65;
+            color: #0e6251;
         }
 
         .live-error {
             color: #c0392b;
-            font-size: 0.9em;
+            font-size: 0.5em;
             font-weight: 500;
         }
 
@@ -145,7 +145,7 @@
     </h1>
 
     <div class="live-status" id="live-status">
-        Live: Fetching...
+        🔄 Fetching...
     </div>
 
     <div class="update-status" id="update-timestamp">Last updated: Fetching...</div>
@@ -176,7 +176,8 @@
 
         async function fetchLiveStatus() {
             const liveStatusEl = document.getElementById('live-status');
-            liveStatusEl.textContent = 'Live: Fetching...';
+            liveStatusEl.classList.remove('has-available');
+            liveStatusEl.textContent = '🔄 Fetching...';
 
             try {
                 const response = await fetch(`${apiUrl}?t=${new Date().getTime()}`);
@@ -188,7 +189,7 @@
                 const targetStation = stations.find(s => s.siteId === targetSiteId);
 
                 if (!targetStation || !targetStation.chargePoints) {
-                    liveStatusEl.innerHTML = `<span class="live-error">Live: 找不到 ${targetSiteId} 資料</span>`;
+                    liveStatusEl.innerHTML = `<span class="live-error">⚠️ 找不到 ${targetSiteId}</span>`;
                     return;
                 }
 
@@ -199,19 +200,20 @@
 
                 // 過濾 API 偶發的 0,0,0,0 異常數據
                 if (total === 0) {
-                    liveStatusEl.innerHTML = `<span class="live-error">Live: API 暫時傳回無效數據 (0/0)</span>`;
+                    liveStatusEl.innerHTML = `<span class="live-error">⚠️ API 無效數據 (0/0)</span>`;
                     return;
                 }
 
-                liveStatusEl.innerHTML = `
-                    <span>Live:</span>
-                    <span class="live-available">Available: ${available}</span>
-                    <span>/</span>
-                    <span class="live-operating">Operating: ${operating}</span>
-                `;
+                const activeTotal = available + operating;
+
+                if (available > 0) {
+                    liveStatusEl.classList.add('has-available');
+                }
+
+                liveStatusEl.innerHTML = `🟢 ${available} / ${activeTotal} 🔌`;
             } catch (error) {
                 console.error('Error fetching live API:', error);
-                liveStatusEl.innerHTML = `<span class="live-error">Live: 無法讀取實時資料 (可能是瀏覽器 CORS 限制)</span>`;
+                liveStatusEl.innerHTML = `<span class="live-error">⚠️ 無法讀取實時資料</span>`;
             }
         }
 
