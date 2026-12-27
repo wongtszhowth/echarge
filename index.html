@@ -155,9 +155,9 @@
                 <tr>
                     <th>Time</th>
                     <th>⏱️</th>
-                    <th>🟢</th>
+                    <th>🈳</th>
                     <th>⚡</th>
-                    <th>🔴</th>
+                    <th>🛑</th>
                 </tr>
             </thead>
             <tbody id="table-body">
@@ -199,7 +199,7 @@
 
                 // 過濾 API 偶發的 0,0,0,0 異常數據
                 if (total === 0) {
-                    liveStatusEl.innerHTML = `<span class="live-error">🟢 - / - 🔌</span>`;
+                    liveStatusEl.innerHTML = `<span class="live-error">🈳 - / - 🔌</span>`;
                     return;
                 }
 
@@ -209,7 +209,7 @@
                     liveStatusEl.classList.add('has-available');
                 }
 
-                liveStatusEl.innerHTML = `🟢 ${available} / ${activeTotal} 🔌`;
+                liveStatusEl.innerHTML = `🈳 ${available} / ${activeTotal} 🔌`;
             } catch (error) {
                 console.error('Error fetching live API:', error);
                 liveStatusEl.innerHTML = `<span class="live-error">⚠️ 無法讀取實時資料</span>`;
